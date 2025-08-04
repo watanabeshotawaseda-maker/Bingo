@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共通点ビンゴ</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            padding: 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            padding: 15px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #ffd93d, #ff6b6b);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 2px;
+            padding: 15px;
+            background: #e9ecef;
+        }
+
+        .bingo-cell {
+            aspect-ratio: 1;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bingo-cell:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .bingo-cell.marked {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            color: white;
+            font-weight: bold;
+            transform: scale(0.95);
+        }
+
+        .bingo-cell.marked::after {
+            content: '✓';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .cell-text {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 2px;
+            line-height: 1.2;
+            word-break: break-all;
+        }
+
+        .center-cell {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            font-weight: bold;
+        }
+
+        .center-cell .cell-text {
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .topic-input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .topic-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .bingo-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            z-index: 2000;
+            display: none;
+            animation: bounceIn 0.5s ease;
+        }
+
+        .name-input-section {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .name-input {
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin: 10px 5px;
+            width: 200px;
+        }
+
+        .name-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .memo-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .memo-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .memo-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .memo-item {
+            background: white;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0.3); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                margin: 5px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .cell-text {
+                font-size: 0.6rem;
+            }
+
+            .name-input {
+                width: 180px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 共通点ビンゴ</h1>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="editTopics()">お題編集</button>
+            <button class="btn btn-secondary" onclick="resetGame()">リセット</button>
+            <button class="btn btn-success" onclick="showMemo()">メモ確認</button>
+        </div>
+        
+        <div class="bingo-grid" id="bingoGrid">
+            <!-- ビンゴマスはJavaScriptで生成 -->
+        </div>
+    </div>
+
+    <!-- お題編集モーダル -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeModal()">&times;</span>
+                <h2>お題を編集</h2>
+            </div>
+            <div id="topicInputs">
+                <!-- 入力フィールドはJavaScriptで生成 -->
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="saveTopics()">保存</button>
+                <button class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ビンゴ通知モーダル -->
+    <div id="bingoModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🎉 ビンゴ！ 🎉</h2>
+            </div>
+            <div class="name-input-section">
+                <p>一緒にビンゴした相手の名前を記録しましょう！</p>
+                <input type="text" id="partnerName" class="name-input" placeholder="相手の名前を入力">
+                <br>
+                <button class="btn btn-primary" onclick="saveBingoRecord()">記録する</button>
+                <button class="btn btn-secondary" onclick="closeBingoModal()">スキップ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- メモ確認モーダル -->
+    <div id="memoModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeMemoModal()">&times;</span>
+                <h2>ビンゴ記録</h2>
+            </div>
+            <div class="memo-section">
+                <div class="memo-title">これまでのビンゴ相手</div>
+                <div id="memoList" class="memo-list">
+                    <!-- メモリストはJavaScriptで生成 -->
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeMemoModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // デフォルトのお題
+        let defaultTopics = [
+            "同じ血液型", "同じ出身地", "同じ趣味", "同じ食べ物が好き", "同じ映画を見た",
+            "同じ本を読んだ", "同じスポーツをする", "同じ色が好き", "同じペットを飼っている", "同じ音楽を聞く",
+            "同じ季節が好き", "同じ教科が得意", "FREE", "同じ夢を持っている", "同じゲームをする",
+            "同じ場所に行ったことがある", "同じテレビ番組を見る", "同じ習い事をしている", "同じ漫画を読む", "同じお菓子が好き",
+            "同じ時間に起きる", "同じ曜日が好き", "同じ動物が好き", "同じ花が好き", "同じ乗り物に乗ったことがある"
+        ];
+
+        let topics = [...defaultTopics];
+        let markedCells = new Set();
+        let bingoRecords = [];
+
+        // ページ読み込み時の初期化
+        window.onload = function() {
+            loadTopics();
+            loadBingoRecords();
+            createBingoGrid();
+        };
+
+        // ローカルストレージからお題を読み込み
+        function loadTopics() {
+            try {
+                const saved = localStorage.getItem('bingoTopics');
+                if (saved) {
+                    topics = JSON.parse(saved);
+                }
+            } catch (e) {
+                topics = [...defaultTopics];
+            }
+        }
+
+        // ビンゴ記録を読み込み
+        function loadBingoRecords() {
+            try {
+                const saved = localStorage.getItem('bingoRecords');
+                if (saved) {
+                    bingoRecords = JSON.parse(saved);
+                }
+            } catch (e) {
+                bingoRecords = [];
+            }
+        }
+
+        // お題をローカルストレージに保存
+        function saveTopicsToStorage() {
+            try {
+                localStorage.setItem('bingoTopics', JSON.stringify(topics));
+            } catch (e) {
+                // ストレージが使用できない場合は何もしない
+            }
+        }
+
+        // ビンゴ記録を保存
+        function saveBingoRecordsToStorage() {
+            try {
+                localStorage.setItem('bingoRecords', JSON.stringify(bingoRecords));
+            } catch (e) {
+                // ストレージが使用できない場合は何もしない
+            }
+        }
+
+        // ビンゴグリッドを作成
+        function createBingoGrid() {
+            const grid = document.getElementById('bingoGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'bingo-cell';
+                cell.onclick = () => toggleCell(i);
+                
+                // 中央セル（FREE）の特別処理
+                if (i === 12) {
+                    cell.classList.add('center-cell');
+                    markedCells.add(i);
+                }
+                
+                const text = document.createElement('div');
+                text.className = 'cell-text';
+                text.textContent = topics[i];
+                
+                cell.appendChild(text);
+                grid.appendChild(cell);
+            }
+        }
+
+        // セルのクリック処理
+        function toggleCell(index) {
+            if (index === 12) return; // 中央セルは変更不可
+            
+            const cells = document.querySelectorAll('.bingo-cell');
+            const cell = cells[index];
+            
+            if (markedCells.has(index)) {
+                markedCells.delete(index);
+                cell.classList.remove('marked');
+            } else {
+                markedCells.add(index);
+                cell.classList.add('marked');
+            }
+            
+            checkBingo();
+        }
+
+        // ビンゴチェック
+        function checkBingo() {
+            const lines = [
+                // 横のライン
+                [0,1,2,3,4], [5,6,7,8,9], [10,11,12,13,14], [15,16,17,18,19], [20,21,22,23,24],
+                // 縦のライン
+                [0,5,10,15,20], [1,6,11,16,21], [2,7,12,17,22], [3,8,13,18,23], [4,9,14,19,24],
+                // 斜めのライン
+                [0,6,12,18,24], [4,8,12,16,20]
+            ];
+
+            for (let line of lines) {
+                if (line.every(index => markedCells.has(index))) {
+                    showBingoModal();
+                    return;
+                }
+            }
+        }
+
+        // ビンゴモーダルを表示
+        function showBingoModal() {
+            document.getElementById('bingoModal').style.display = 'block';
+            document.getElementById('partnerName').focus();
+        }
+
+        // ビンゴモーダルを閉じる
+        function closeBingoModal() {
+            document.getElementById('bingoModal').style.display = 'none';
+            document.getElementById('partnerName').value = '';
+        }
+
+        // ビンゴ記録を保存
+        function saveBingoRecord() {
+            const partnerName = document.getElementById('partnerName').value.trim();
+            if (partnerName) {
+                const record = {
+                    date: new Date().toLocaleDateString('ja-JP'),
+                    time: new Date().toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'}),
+                    partner: partnerName
+                };
+                bingoRecords.unshift(record); // 新しい記録を先頭に追加
+                saveBingoRecordsToStorage();
+            }
+            closeBingoModal();
+        }
+
+        // メモモーダルを表示
+        function showMemo() {
+            const memoList = document.getElementById('memoList');
+            memoList.innerHTML = '';
+            
+            if (bingoRecords.length === 0) {
+                memoList.innerHTML = '<div class="memo-item">まだビンゴ記録がありません</div>';
+            } else {
+                bingoRecords.forEach((record, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'memo-item';
+                    item.innerHTML = `
+                        <span>${record.date} ${record.time} - ${record.partner}</span>
+                        <button class="delete-btn" onclick="deleteBingoRecord(${index})" title="削除">×</button>
+                    `;
+                    memoList.appendChild(item);
+                });
+            }
+            
+            document.getElementById('memoModal').style.display = 'block';
+        }
+
+        // ビンゴ記録を削除
+        function deleteBingoRecord(index) {
+            if (confirm('この記録を削除しますか？')) {
+                bingoRecords.splice(index, 1);
+                saveBingoRecordsToStorage();
+                showMemo(); // リストを更新
+            }
+        }
+
+        // メモモーダルを閉じる
+        function closeMemoModal() {
+            document.getElementById('memoModal').style.display = 'none';
+        }
+
+        // お題編集モーダルを開く
+        function editTopics() {
+            const modal = document.getElementById('editModal');
+            const inputsContainer = document.getElementById('topicInputs');
+            
+            inputsContainer.innerHTML = '';
+            
+            for (let i = 0; i < 25; i++) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'topic-input';
+                input.value = topics[i];
+                input.placeholder = `お題 ${i + 1}`;
+                if (i === 12) {
+                    input.disabled = true;
+                    input.style.backgroundColor = '#f0f0f0';
+                }
+                inputsContainer.appendChild(input);
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        // モーダルを閉じる
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // お題を保存
+        function saveTopics() {
+            const inputs = document.querySelectorAll('.topic-input');
+            for (let i = 0; i < inputs.length; i++) {
+                if (i !== 12) { // 中央セル以外を更新
+                    topics[i] = inputs[i].value || `お題 ${i + 1}`;
+                }
+            }
+            
+            saveTopicsToStorage();
+            createBingoGrid();
+            closeModal();
+        }
+
+        // ゲームをリセット
+        function resetGame() {
+            if (confirm('ビンゴをリセットしますか？')) {
+                markedCells.clear();
+                markedCells.add(12); // 中央セルは常にマーク済み
+                createBingoGrid();
+            }
+        }
+
+        // モーダル外クリックで閉じる
+        window.onclick = function(event) {
+            const editModal = document.getElementById('editModal');
+            const bingoModal = document.getElementById('bingoModal');
+            const memoModal = document.getElementById('memoModal');
+            
+            if (event.target === editModal) {
+                closeModal();
+            } else if (event.target === bingoModal) {
+                closeBingoModal();
+            } else if (event.target === memoModal) {
+                closeMemoModal();
+            }
+        };
+
+        // Enterキーでビンゴ記録を保存
+        document.addEventListener('DOMContentLoaded', function() {
+            document.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && document.getElementById('bingoModal').style.display === 'block') {
+                    saveBingoRecord();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
